@@ -1,47 +1,48 @@
-<?php
 
+<?php
+require_once "connect.php";
 require_once "functions.php";
 
-$featuredCourses = [
+// Pagination
+$perPage = 4;
 
-    [
-        "title" => "Web Development",
-        "description" => "Learn HTML, CSS and JavaScript basics.",
-        "image" => "images.jpg",
-        "alt" => "Web Development Course",
-        "category" => [
-            "Level" => "Beginner",
-            "Length" => 6
-        ]
-    ],
+$page = max(1, (int) ($_GET['page'] ?? 1));
 
-    [
-        "title" => "Programming",
-        "description" => "Understand coding fundamentals and logic.",
-        "image" => "images.jpg",
-        "alt" => "Programming Course",
-        "category" => [
-            "Level" => "Intermediate",
-            "Length" => 8
-        ]
-    ],
+$totalResources = (int) $pdo->query(
+    'SELECT COUNT(*)
+     FROM SH_Resources r
+     INNER JOIN SH_Courses c
+     ON r.CourseID = c.CourseID'
+)->fetchColumn();
 
-    [
-        "title" => "Cyber Security",
-        "description" => "Learn online safety and security concepts.",
-        "image" => "images.jpg",
-        "alt" => "Cyber Security Course",
-        "category" => [
-            "Level" => "Beginner",
-            "Length" => 5
-        ]
-    ]
-];
+$totalPages = max(1, (int) ceil(
+    $totalResources / $perPage
+));
 
-$beginnerCourses = getCoursesByLevel($featuredCourses, "Beginner");
-$courseSummaries = getCourseSummaries($featuredCourses);
-$totalWeeks = getTotalWeeks($featuredCourses);
+$page = min($page, $totalPages);
 
+$offset = ($page - 1) * $perPage;
+
+// Retrieve resources
+$stmt = $pdo->prepare(
+    'SELECT r.ResourceID,
+            r.ResourceTitle,
+            r.Description,
+            r.ThumbnailFile,
+            c.CourseName
+     FROM SH_Resources r
+     INNER JOIN SH_Courses c
+            ON r.CourseID = c.CourseID
+     ORDER BY r.ResourceID DESC
+     LIMIT :limit OFFSET :offset'
+);
+
+$stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+
+$stmt->execute();
+
+$resources = $stmt->fetchAll();
 ?>
 
 <!DOCTYPE html>
@@ -50,7 +51,7 @@ $totalWeeks = getTotalWeeks($featuredCourses);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>StudyHub</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -67,6 +68,8 @@ $totalWeeks = getTotalWeeks($featuredCourses);
             <li><a href="#resources">Resources</a></li>
             <li><a href="#media">Media</a></li>
             <li><a href="#announcements">Announcements</a></li>
+            <li><a href="add.php">Add Resource</a></li>
+            <li><a href="course.php">Manage Courses</a></li>
         </ul>
     </nav>
 
@@ -76,105 +79,139 @@ $totalWeeks = getTotalWeeks($featuredCourses);
         <div class="content">
 
             <!-- Courses -->
-
             <section id="courses">
+
                 <h2>Popular Courses</h2>
 
                 <div class="cards">
 
-                    <?php foreach ($featuredCourses as $course): ?>
+                    <?php if (!$resources): ?>
+                        <p>No records found.</p>
+                    <?php endif; ?>
 
-                    <article class="card">
+                    <?php foreach ($resources as $row): ?>
 
-                        
+                        <article class="card">
 
-                        <h3><?= $course['title']; ?></h3>
+                            <!-- Resource Image -->
+                            <?php
 
-                        <p><?= $course['description']; ?></p>
+                            $thumbnail = basename(
+                                $row['ThumbnailFile'] ?? ''
+                            );
 
-                        <p>
-                            <strong>Level:</strong>
-                            <?= $course['category']['Level']; ?>
-                        </p>
+                            $imagePath = 'learning-resources.png';
 
-                        <p>
-                            <strong>Duration:</strong>
-                            <?= formatDuration($course['category']['Length']); ?>
-                        </p>
+                            if (
+                                $thumbnail !== '' &&
+                                is_file(__DIR__ . '/uploads/' . $thumbnail)
+                            ) {
+                                $imagePath = 'uploads/' . rawurlencode($thumbnail);
+                            }
 
-                    </article>
+                            ?>
+
+                            <img
+                                src="<?= htmlspecialchars($imagePath) ?>"
+                                alt="<?= htmlspecialchars($row['ResourceTitle']) ?>"
+                            >
+
+                            <!-- Resource Title -->
+                            <h3>
+                                <?= htmlspecialchars($row['ResourceTitle']) ?>
+                            </h3>
+
+                            <!-- Description -->
+                            <p>
+                                <?= htmlspecialchars($row['Description'] ?? '') ?>
+                            </p>
+
+                            <!-- Course Name -->
+                            <p>
+                                <strong>Course:</strong>
+                                <?= htmlspecialchars($row['CourseName']) ?>
+                            </p>
+
+                            <!-- Edit and Delete Links -->
+                            <p>
+                                <a href="edit.php?id=<?= (int)$row['ResourceID'] ?>">
+                                    Edit
+                                </a>
+
+                                <a href="delete.php?id=<?= (int)$row['ResourceID'] ?>">
+                                    Delete
+                                </a>
+                            </p>
+
+                        </article>
 
                     <?php endforeach; ?>
 
                 </div>
-            </section>
 
-            <!-- Beginner Courses -->
+                <!-- Pagination -->
+                <?php if ($totalPages > 1): ?>
 
-            <section>
-                <h2>Beginner Courses</h2>
+                    <div class="pagination">
 
-                <div class="cards">
+                        <?php if ($page > 1): ?>
 
-                    <?php foreach ($beginnerCourses as $course): ?>
+                            <a href="?page=<?= $page - 1 ?>#courses">
+                                Previous
+                            </a>
 
-                    <article class="card">
+                        <?php endif; ?>
 
-                        <h3><?= $course['title']; ?></h3>
+                        <?php for ($i = 1; $i <= $totalPages; $i++): ?>
 
-                        <p><?= $course['description']; ?></p>
+                            <a
+                                href="?page=<?= $i ?>#courses"
+                                class="<?= $i === $page ? 'active' : '' ?>"
+                            >
+                                <?= $i ?>
+                            </a>
 
-                        <p>
-                            <?= formatDuration($course['category']['Length']); ?>
-                        </p>
+                        <?php endfor; ?>
 
-                    </article>
+                        <?php if ($page < $totalPages): ?>
 
-                    <?php endforeach; ?>
+                            <a href="?page=<?= $page + 1 ?>#courses">
+                                Next
+                            </a>
 
-                </div>
-            </section>
+                        <?php endif; ?>
 
-            <!-- Course At A Glance -->
+                    </div>
 
-            <section>
+                <?php endif; ?>
 
-                <h2>Course At A Glance</h2>
-
-                <ul>
-
-                    <?php foreach ($courseSummaries as $summary): ?>
-                        <li><?= $summary; ?></li>
-                    <?php endforeach; ?>
-
-                </ul>
-
-            </section>
-
-            <!-- Total Study Time -->
-
-            <section>
-
-                <h2>Total Study Time</h2>
+                <p class="page-info">
+                    Page <?= $page ?> of <?= $totalPages ?>
+                    | Total Resources: <?= $totalResources ?>
+                </p>
 
                 <p>
-                    Total study time:
-                    <?= formatDuration($totalWeeks); ?>
+                    <a href="add.php">Add New Resource</a>
                 </p>
 
             </section>
 
-            <!-- Resources -->
-
+            <!-- Learning Resources -->
             <section id="resources">
+
                 <h2>Learning Resources</h2>
 
                 <figure>
-                    <img src="images.jpg" alt="Students studying together">
+
+                    <img
+                        src="learning-resources.png"
+                        alt="Digital Learning Resources"
+                    >
 
                     <figcaption>
                         Students using digital learning resources.
                     </figcaption>
+
                 </figure>
 
                 <p>
@@ -191,20 +228,27 @@ $totalWeeks = getTotalWeeks($featuredCourses);
 
             </section>
 
-            <!-- Media -->
-
+            <!-- Learning Media -->
             <section id="media">
 
                 <h2>Learning Media</h2>
 
-                <video controls>
-                    <source src="video-1.mp4" type="video/mp4">
+                <video controls preload="metadata">
+                    <source
+                        src="video-1.mp4"
+                        type="video/mp4"
+                    >
+                    Your browser does not support video.
                 </video>
 
                 <br><br>
 
-                <audio controls>
-                    <source src="Audio-1.mp3" type="audio/mpeg">
+                <audio controls preload="metadata">
+                    <source
+                        src="audio-1.mp3"
+                        type="audio/mpeg"
+                    >
+                    Your browser does not support audio.
                 </audio>
 
             </section>
@@ -212,12 +256,13 @@ $totalWeeks = getTotalWeeks($featuredCourses);
         </div>
 
         <!-- Sidebar -->
-
         <aside id="announcements">
 
             <h2>Announcements</h2>
 
-            <p>Workshop submission due this week.</p>
+            <p>
+                Workshop submission due this week.
+            </p>
 
             <h3>Study Tips</h3>
 
@@ -232,9 +277,10 @@ $totalWeeks = getTotalWeeks($featuredCourses);
     </main>
 
     <!-- Footer -->
-
     <footer>
-        <p>Created by Fozail Anwar | Herald College Kathmandu</p>
+        <p>
+            Created by Fozail Anwar | Herald College Kathmandu
+        </p>
     </footer>
 
 </body>
