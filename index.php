@@ -1,7 +1,12 @@
 
 <?php
+
+require_once "session_config.php";
 require_once "connect.php";
 require_once "functions.php";
+
+// Check login status
+$isLoggedIn = isset($_SESSION['user_id']);
 
 // Pagination
 $perPage = 4;
@@ -43,33 +48,82 @@ $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 $stmt->execute();
 
 $resources = $stmt->fetchAll();
+
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>StudyHub</title>
+
     <link rel="stylesheet" href="style.css?v=2">
+
 </head>
 <body>
 
     <!-- Header -->
     <header>
+
         <h1>StudyHub</h1>
+
         <p>Student Learning Resource Platform</p>
+
+        <?php if ($isLoggedIn): ?>
+
+            <p>
+                Welcome,
+                <?= htmlspecialchars($_SESSION['username']) ?>
+            </p>
+
+        <?php endif; ?>
+
     </header>
 
     <!-- Navigation -->
     <nav>
         <ul>
+
             <li><a href="#courses">Courses</a></li>
+
             <li><a href="#resources">Resources</a></li>
+
             <li><a href="#media">Media</a></li>
-            <li><a href="#announcements">Announcements</a></li>
-            <li><a href="add.php">Add Resource</a></li>
-            <li><a href="course.php">Manage Courses</a></li>
+
+            <li>
+                <a href="#announcements">Announcements</a>
+            </li>
+
+            <?php if ($isLoggedIn): ?>
+
+                <li>
+                    <a href="add.php">Add Resource</a>
+                </li>
+
+                <li>
+                    <a href="course.php">Manage Courses</a>
+                </li>
+
+                <li>
+                    <a href="logout.php">Logout</a>
+                </li>
+
+            <?php else: ?>
+
+                <li>
+                    <a href="login.php">Login</a>
+                </li>
+
+                <li>
+                    <a href="register.php">Register</a>
+                </li>
+
+            <?php endif; ?>
+
         </ul>
     </nav>
 
@@ -86,7 +140,9 @@ $resources = $stmt->fetchAll();
                 <div class="cards">
 
                     <?php if (!$resources): ?>
+
                         <p>No records found.</p>
+
                     <?php endif; ?>
 
                     <?php foreach ($resources as $row): ?>
@@ -104,9 +160,14 @@ $resources = $stmt->fetchAll();
 
                             if (
                                 $thumbnail !== '' &&
-                                is_file(__DIR__ . '/uploads/' . $thumbnail)
+                                is_file(
+                                    __DIR__ . '/uploads/' . $thumbnail
+                                )
                             ) {
-                                $imagePath = 'uploads/' . rawurlencode($thumbnail);
+
+                                $imagePath = 'uploads/' .
+                                    rawurlencode($thumbnail);
+
                             }
 
                             ?>
@@ -128,20 +189,29 @@ $resources = $stmt->fetchAll();
 
                             <!-- Course Name -->
                             <p>
+
                                 <strong>Course:</strong>
+
                                 <?= htmlspecialchars($row['CourseName']) ?>
+
                             </p>
 
                             <!-- Edit and Delete Links -->
-                            <p>
-                                <a href="edit.php?id=<?= (int)$row['ResourceID'] ?>">
-                                    Edit
-                                </a>
+                            <?php if ($isLoggedIn): ?>
 
-                                <a href="delete.php?id=<?= (int)$row['ResourceID'] ?>">
-                                    Delete
-                                </a>
-                            </p>
+                                <p>
+
+                                    <a href="edit.php?id=<?= (int)$row['ResourceID'] ?>">
+                                        Edit
+                                    </a>
+
+                                    <a href="delete.php?id=<?= (int)$row['ResourceID'] ?>">
+                                        Delete
+                                    </a>
+
+                                </p>
+
+                            <?php endif; ?>
 
                         </article>
 
@@ -186,13 +256,20 @@ $resources = $stmt->fetchAll();
                 <?php endif; ?>
 
                 <p class="page-info">
+
                     Page <?= $page ?> of <?= $totalPages ?>
+
                     | Total Resources: <?= $totalResources ?>
+
                 </p>
 
-                <p>
-                    <a href="add.php">Add New Resource</a>
-                </p>
+                <?php if ($isLoggedIn): ?>
+
+                    <p>
+                        <a href="add.php">Add New Resource</a>
+                    </p>
+
+                <?php endif; ?>
 
             </section>
 
@@ -234,21 +311,27 @@ $resources = $stmt->fetchAll();
                 <h2>Learning Media</h2>
 
                 <video controls preload="metadata">
+
                     <source
                         src="video-1.mp4"
                         type="video/mp4"
                     >
+
                     Your browser does not support video.
+
                 </video>
 
                 <br><br>
 
                 <audio controls preload="metadata">
+
                     <source
-                        src="audio-1.mp3"
+                        src="Audio-1.mp3"
                         type="audio/mpeg"
                     >
+
                     Your browser does not support audio.
+
                 </audio>
 
             </section>
@@ -278,9 +361,12 @@ $resources = $stmt->fetchAll();
 
     <!-- Footer -->
     <footer>
+
         <p>
-            Created by Fozail Anwar | Herald College Kathmandu
+            Created by Fozail Anwar |
+            Herald College Kathmandu
         </p>
+
     </footer>
 
 </body>
