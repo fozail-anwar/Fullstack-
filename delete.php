@@ -1,15 +1,24 @@
-<?php
-require_once "connect.php";
-require_once "functions.php";
-require_once 'auth_check.php';
 
-$id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
+<?php
+
+require_once 'session_config.php';
+require_once 'connect.php';
+require_once 'functions.php';
+require_once 'auth_check.php';
+require_once 'blade.php';
+
+// Validate resource ID
+$id = filter_var(
+    $_GET['id'] ?? '',
+    FILTER_VALIDATE_INT
+);
 
 if ($id === false || $id < 1) {
     header('Location: index.php');
     exit;
 }
 
+// Retrieve existing resource
 $stmt = $pdo->prepare(
     'SELECT ResourceID,
             ResourceTitle
@@ -29,6 +38,7 @@ if (!$resource) {
 
 $error = '';
 
+// Delete resource
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
@@ -53,38 +63,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'This record could not be deleted. It may still be in use.';
     }
 }
-?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Delete Resource</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-<h1>Delete Resource</h1>
-
-<?php if ($error): ?>
-<p><?= htmlspecialchars($error) ?></p>
-<?php endif; ?>
-
-<p>
-Are you sure you want to delete
-<strong><?= htmlspecialchars($resource['ResourceTitle']) ?></strong>?
-</p>
-
-<form method="post">
-    <button type="submit">
-        Yes, Delete
-    </button>
-
-    <a href="index.php">
-        Cancel
-    </a>
-</form>
-
-</body>
-</html>
+// Render Blade view
+echo $blade->run('delete', [
+    'id' => $id,
+    'resource' => $resource,
+    'error' => $error
+]);

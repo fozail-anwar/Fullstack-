@@ -1,8 +1,11 @@
 
 <?php
-require_once "connect.php";
-require_once "functions.php";
+
+require_once 'session_config.php';
+require_once 'connect.php';
+require_once 'functions.php';
 require_once 'auth_check.php';
+require_once 'blade.php';
 
 $errors = [];
 $title = '';
@@ -175,126 +178,12 @@ $courses = $pdo->query(
      FROM SH_Courses
      ORDER BY CourseName'
 )->fetchAll();
-?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add Resource</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-<header>
-    <h1>StudyHub</h1>
-    <p>Add Learning Resource</p>
-</header>
-
-<nav>
-    <ul>
-        <li><a href="index.php">Home</a></li>
-        <li><a href="add.php">Add Resource</a></li>
-        <li><a href="courses.php">Manage Courses</a></li>
-    </ul>
-</nav>
-
-<main class="form-container">
-
-    <h2>Add Resource</h2>
-
-    <?php if ($errors): ?>
-
-        <ul class="errors">
-
-            <?php foreach ($errors as $error): ?>
-
-                <li><?= htmlspecialchars($error) ?></li>
-
-            <?php endforeach; ?>
-
-        </ul>
-
-    <?php endif; ?>
-
-    <form method="post" enctype="multipart/form-data">
-
-        <p>
-            <label for="title">Title</label><br>
-
-            <input
-                type="text"
-                id="title"
-                name="title"
-                maxlength="150"
-                value="<?= htmlspecialchars($title) ?>"
-                required>
-        </p>
-
-        <p>
-            <label for="description">Description</label><br>
-
-            <textarea
-                id="description"
-                name="description"
-                rows="4"><?= htmlspecialchars($description) ?></textarea>
-        </p>
-
-        <p>
-            <label for="course_id">Course</label><br>
-
-            <select id="course_id" name="course_id" required>
-
-                <option value="">
-                    -- Choose a course --
-                </option>
-
-                <?php foreach ($courses as $c): ?>
-
-                    <option
-                        value="<?= (int)$c['CourseID'] ?>"
-                        <?= (int)$c['CourseID'] === (int)$courseId ? 'selected' : '' ?>
-                    >
-                        <?= htmlspecialchars($c['CourseName']) ?>
-                    </option>
-
-                <?php endforeach; ?>
-
-            </select>
-
-            <a href="courses.php">Add or Edit Course</a>
-
-        </p>
-
-        <p>
-            <label for="file">
-                Image (JPG, PNG or WEBP, maximum 2 MB)
-            </label>
-            <br>
-
-            <input
-                type="file"
-                id="file"
-                name="file"
-                accept="image/jpeg,image/png,image/webp">
-        </p>
-
-        <button type="submit">
-            Add Resource
-        </button>
-
-        <a href="index.php">Cancel</a>
-
-    </form>
-
-</main>
-
-<footer>
-    <p>
-        Created by Fozail Anwar | Herald College Kathmandu
-    </p>
-</footer>
-
-</body>
-</html>
+// Send data to Blade view
+echo $blade->run('add', [
+    'errors' => $errors,
+    'title' => $title,
+    'description' => $description,
+    'courseId' => $courseId,
+    'courses' => $courses
+]);

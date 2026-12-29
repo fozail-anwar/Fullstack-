@@ -3,10 +3,20 @@
 
 require_once 'session_config.php';
 require_once 'connect.php';
+require_once 'blade.php';
+
+// Redirect if already logged in
+if (isset($_SESSION['user_id'])) {
+    header('Location: index.php');
+    exit;
+}
 
 $error = '';
+$username = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    $username = trim($_POST['username'] ?? '');
 
     // Find the user
     $stmt = $pdo->prepare(
@@ -14,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     );
 
     $stmt->execute([
-        trim($_POST['username'] ?? '')
+        $username
     ]);
 
     $user = $stmt->fetch();
@@ -33,99 +43,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['username'] = $user['username'];
 
+        // Redirect to homepage
         header('Location: index.php');
         exit;
+
+    } else {
+
+        $error = 'Incorrect username or password.';
+
     }
-
-    $error = 'Incorrect username or password.';
 }
-?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Login | StudyHub</title>
-
-    <link rel="stylesheet" href="style.css">
-
-</head>
-<body>
-
-    <header>
-        <h1>StudyHub</h1>
-        <p>Student Learning Resource Platform</p>
-    </header>
-
-    <nav>
-        <ul>
-            <li><a href="index.php">Home</a></li>
-            <li><a href="login.php">Login</a></li>
-            <li><a href="register.php">Register</a></li>
-        </ul>
-    </nav>
-
-    <main class="form-container">
-
-        <h2>Login</h2>
-
-        <?php if ($error): ?>
-
-            <p class="errors">
-                <?= htmlspecialchars($error) ?>
-            </p>
-
-        <?php endif; ?>
-
-        <form method="post">
-
-            <p>
-                <label for="username">Username</label>
-
-                <input
-                    type="text"
-                    id="username"
-                    name="username"
-                    placeholder="Enter username"
-                    required
-                >
-            </p>
-
-            <p>
-                <label for="password">Password</label>
-
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="Enter password"
-                    required
-                >
-            </p>
-
-            <p>
-                <button type="submit">Login</button>
-            </p>
-
-            <p>
-                Don't have an account?
-                <a href="register.php">Register here</a>
-            </p>
-
-        </form>
-
-    </main>
-
-    <footer>
-        <p>
-            Created by Fozail Anwar |
-            Herald College Kathmandu
-        </p>
-    </footer>
-
-</body>
-</html>
+// Render Blade view
+echo $blade->run('login', [
+    'error' => $error,
+    'username' => $username
+]);

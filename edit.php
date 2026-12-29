@@ -1,8 +1,12 @@
 
 <?php
-require_once "connect.php";
-require_once "functions.php";
+
+require_once 'session_config.php';
+require_once 'connect.php';
+require_once 'functions.php';
 require_once 'auth_check.php';
+require_once 'blade.php';
+
 $id = filter_var(
     $_GET['id'] ?? '',
     FILTER_VALIDATE_INT
@@ -203,148 +207,26 @@ $courses = $pdo->query(
      FROM SH_Courses
      ORDER BY CourseName'
 )->fetchAll();
-?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Resource</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
+// Prepare current image
+$thumbnail = basename($thumbnailFile ?? '');
 
-<header>
-    <h1>StudyHub</h1>
-    <p>Edit Resource</p>
-</header>
+$imagePath = 'learning-resources.png';
 
-<nav>
-    <ul>
-        <li><a href="index.php">Home</a></li>
-        <li><a href="add.php">Add Resource</a></li>
-        <li><a href="courses.php">Manage Courses</a></li>
-    </ul>
-</nav>
+if (
+    $thumbnail !== '' &&
+    is_file(__DIR__ . '/uploads/' . $thumbnail)
+) {
+    $imagePath = 'uploads/' . rawurlencode($thumbnail);
+}
 
-<main class="form-container">
-
-    <h2>Edit Resource</h2>
-
-    <?php if ($errors): ?>
-
-        <ul class="errors">
-
-            <?php foreach ($errors as $error): ?>
-
-                <li><?= htmlspecialchars($error) ?></li>
-
-            <?php endforeach; ?>
-
-        </ul>
-
-    <?php endif; ?>
-
-    <form method="post" enctype="multipart/form-data">
-
-        <p>
-            <label for="title">Title</label><br>
-
-            <input
-                type="text"
-                id="title"
-                name="title"
-                maxlength="150"
-                value="<?= htmlspecialchars($title) ?>"
-                required>
-        </p>
-
-        <p>
-            <label for="description">Description</label><br>
-
-            <textarea
-                id="description"
-                name="description"
-                rows="4"><?= htmlspecialchars($description) ?></textarea>
-        </p>
-
-        <p>
-            <label for="course_id">Course</label><br>
-
-            <select id="course_id" name="course_id" required>
-
-                <?php foreach ($courses as $c): ?>
-
-                    <option
-                        value="<?= (int)$c['CourseID'] ?>"
-                        <?= (int)$c['CourseID'] === (int)$courseId ? 'selected' : '' ?>
-                    >
-                        <?= htmlspecialchars($c['CourseName']) ?>
-                    </option>
-
-                <?php endforeach; ?>
-
-            </select>
-
-            <a href="courses.php">Add or Edit Course</a>
-
-        </p>
-
-        <!-- Current Image -->
-
-        <?php
-
-        $thumbnail = basename($thumbnailFile ?? '');
-
-        $imagePath = 'images.jpg';
-
-        if (
-            $thumbnail !== '' &&
-            is_file(__DIR__ . '/uploads/' . $thumbnail)
-        ) {
-            $imagePath = 'uploads/' . rawurlencode($thumbnail);
-        }
-
-        ?>
-
-        <p>
-            <strong>Current Image:</strong><br>
-
-            <img
-                src="<?= htmlspecialchars($imagePath) ?>"
-                alt="Current Image"
-                width="150">
-        </p>
-
-        <p>
-            <label for="file">
-                Upload New Image (JPG, PNG or WEBP, maximum 2 MB)
-            </label>
-            <br>
-
-            <input
-                type="file"
-                id="file"
-                name="file"
-                accept="image/jpeg,image/png,image/webp">
-        </p>
-
-        <button type="submit">
-            Save Changes
-        </button>
-
-        <a href="index.php">Cancel</a>
-
-    </form>
-
-</main>
-
-<footer>
-    <p>
-        Created by Fozail Anwar | Herald College Kathmandu
-    </p>
-</footer>
-
-</body>
-</html>
+// Send data to Blade view
+echo $blade->run('edit', [
+    'id' => $id,
+    'errors' => $errors,
+    'title' => $title,
+    'description' => $description,
+    'courseId' => $courseId,
+    'courses' => $courses,
+    'imagePath' => $imagePath
+]);
